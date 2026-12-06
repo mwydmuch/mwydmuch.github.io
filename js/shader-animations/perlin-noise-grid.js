@@ -9,7 +9,8 @@ can be applied to the noise to make the size distribution more extreme.
 
 This is shader port of the 
 [Perlin noise groid](https://mwydmuch.pl/animations?animation=perlin-noise-grid) 
-animation I wrote in the past.
+animation I wrote in the past. 
+I made a shader port as an exercise when learning about shaders.
 
 Coded by me (Marek Wydmuch) in 2026.
 `;

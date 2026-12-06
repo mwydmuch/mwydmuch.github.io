@@ -4,15 +4,16 @@ const NAME = 'shortest path on a real city map',
       FILE = 'shortest-path-map.js',
       DESC = `
 Animation showing A* or Dijkstra's algorithm finding a shortest route through
-real street graphs from OpenStreetMap.
+real street graphs of my favorite cities.
 
-Map data for Poznań, Warsaw, Paris, Berlin, London, New York, and Barcelona is
-stored locally with the project, so the animation makes no external map request.
+Map data for Poznań (my hometown), 
+Warsaw, Paris, Berlin, London, New York, and Barcelona is
+stored locally with the project, so the animation makes no external request.
 
 Map data © OpenStreetMap contributors, available under the ODbL.
 
 Uses only Canvas API.
-Coded by me (Marek Wydmuch) + Codex with GPT 5.5 in 2026.
+Coded by me (Marek Wydmuch) + Codex and GPT 5.5 in 2026.
 `;
 
 const Animation = require('../animation');
