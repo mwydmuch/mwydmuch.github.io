@@ -95,7 +95,7 @@ const FRAGMENT_SHADER = `
 
         // Final color
         vec3 color = mix(bgColor + grain, mainColor, colorShape * (1.0 - contours));
-        //color += vec3(contours);
+        // color += vec3(contours);
 
         // color *= vec3(1.0, 1.0, 1.0) - mainColor; // Apply main color
         // color = vec3(1.0 - color); // Invert colors

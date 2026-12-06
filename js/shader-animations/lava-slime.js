@@ -7,7 +7,9 @@ Animation simulating a lava lamp with soft blobs that float and merge together.
 
 The animation use raymarching to render smooth union surfaces of the blobs + lightning.
 
-Coded by me (Marek Wydmuch) + Codex with GPT 5.5 in 2026.
+My dad used to have a lava lamp next to his bed when I was a kid.
+
+Coded by me (Marek Wydmuch) + Codex and GPT 5.5 in 2026.
 `;
 
 const ThreejsShaderAnimation = require("../threejs-shader-animation");
