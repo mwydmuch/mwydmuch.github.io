@@ -12,10 +12,12 @@ class ThreejsAnimation extends Animation {
                 file = "",
                 description = "",
                 seed = "random") {
-        super(canvas, colors, colorsAlt, bgColor, name, file, description, seed, 'webgl');
+        super(canvas, colors, colorsAlt, bgColor, name, file, description, seed, null);
 
-        // Create a WebGL renderer
-        this.renderer = new THREE.WebGLRenderer({ antialias: true, canvas: canvas });
+        // Let Three.js choose WebGL 2 or fall back to WebGL 1.
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, stencil: false, canvas: canvas });
+        this.ctx = this.renderer.getContext();
+        this.resetFont();
 
         // Set the size of the renderer to the size of the window
         this.renderer.setSize(canvas.width, canvas.height, false);

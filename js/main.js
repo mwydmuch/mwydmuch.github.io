@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------------------------------------------------
 
 const Utils = require("./utils");
+const createGpuDrawTimer = require("./gpu-draw-timer");
 
 const ThreeNPlusOne = require("./animations/3n+1"),
       BriansBrainAutomata = require("./animations/brians-brain-automata"),
@@ -33,7 +34,7 @@ const ThreeNPlusOne = require("./animations/3n+1"),
       SandAutomata = require("./animations/sand-automata"),
       Quadtree = require("./animations/quadtree"),
       RecursiveSquares = require("./animations/recursive-squares"),
-      ShortestPath = require("./animations/shortest-path"),
+      ShortestPathGrid = require("./animations/shortest-path-grid"),
       ShortestPathMap = require("./animations/shortest-path-map"),
       SineWaves = require("./animations/sine-waves"),
       Sorting = require("./animations/sorting"),
@@ -44,15 +45,16 @@ const ThreeNPlusOne = require("./animations/3n+1"),
 
       // Shader animations
       TestShader = require("./shader-animations/test"),
-      //Fractals = require("./shader-animations/fractals"),
+      Fractals = require("./shader-animations/fractals"),
       FractionalBrownianMotion = require("./shader-animations/fbm"),
+      LiquidContours = require("./shader-animations/liquid-contours"),
+      LavaSlime = require("./shader-animations/lava-slime"),
       PerlinNoise = require("./shader-animations/perlin-noise"),
       PerlinNoiseGridShader = require("./shader-animations/perlin-noise-grid"),
 
       // Three.js animations
       //Cubes = require("./threejs-animations/cubes"),
       //EvaporatingCubes = require("./threejs-animations/evaporating-cubes"),
-      LavaSlime = require("./shader-animations/lava-slime"),
       //ModelsShadersGallery = require("./threejs-animations/model-shaders-gallery"),
       //SpringyCubes = require("./threejs-animations/springy-cubes"),
       TestThreejs = require("./threejs-animations/test"),
@@ -82,9 +84,10 @@ let fps = 30,
 // For stats
 let sampleSize = 30,
     frames = 0,
-    avgDrawTimeMs = 0,
-    avgElapsedTimeMs = 0,
-    trueThen = 0;
+    avgDrawTimeMs = null,
+    avgElapsedTimeMs = null,
+    trueThen = 0,
+    gpuDrawTimer = null;
 
 const bgColors = {
     "black": "#000000",
@@ -168,7 +171,7 @@ if(canvas){
         {class: DayAndNightAutomata, name: "day and night automata"},
         //{class: EvaporatingCubes, name: "evaporating cubes"},  // Disabled till finished
         {class: FiguresSpiral, name: "figures spiral", hidden: true},  // Hidden cause it's not that interesting
-        //{class: Fractals, name: "fractals (shader)", hidden: false},
+        {class: Fractals, name: "fractals (shader)", hidden: false},
         {class: FractionalBrownianMotion, name: "fractional brownian motion (shader)"},
         {class: GameOfLife, name: "game of life"},
         {class: GameOfLifeIsometric, name: "isometric game of life"},
@@ -176,15 +179,17 @@ if(canvas){
         {class: GradientDescent, name: "gradient descent"},
         {class: GradientDescent3D, name: "gradient descent (3D)"},
         {class: LavaSlime, name: "lava slime (shader)"},
+        {class: LiquidContours, name: "liquid contours (shader)"},
         {class: Matrix, name: "matrix rain"},
         {class: MLinPL, name: "ml in pl"},
         //{class: ModelsShadersGallery, name: "models and shaders gallery (3D)", startAnimation: false},
         {class: Network, name: "network"},
-        //{class: NeuralNetwork, name: "neural network"},  // Disabled till updated
+        //{class: NeuralNetwork, name: "neural network"},
         {class: NoisyLines, name: "noisy lines"},
         {class: ParticlesAndAttractors, name: "particles and attractors"},
         {class: ParticlesVortex, name: "particles vortex"},
         {class: ParticlesWaves, name: "particles waves"},
+        {class: PerlinNoise, name: "perlin noise (shader)", hidden: true},
         {class: PerlinNoiseGrid, name: "perlin noise grid"},
         {class: PerlinNoiseGridShader, name: "perlin noise grid (shader)"},
         {class: PerlinNoiseParticles, name: "perlin noise particles"},
@@ -194,7 +199,7 @@ if(canvas){
         {class: Quadtree, name: "quadtree", startAnimation: false}, // Disabled as a start animation since it resources heavy
         {class: RecursiveSquares, name: "recursive squares"},
         {class: SineWaves, name: "sine waves"},
-        {class: ShortestPath, name: "shortest path"},
+        {class: ShortestPathGrid, name: "shortest path on grid"},
         {class: ShortestPathMap, name: "shortest path on real maps"},
         {class: Sorting, name: "sorting"},
         {class: SpinningShapes, name: "spinning shapes"},
@@ -209,22 +214,24 @@ if(canvas){
     // Define functions related to the animation loop and control
     // ---------------------------------------------------------------------------------------------------------------------
 
-    function getTime(){
-        return Date.now();
-        //return window.performance.now(); // Alternative method for measruing time
+    function resetStats() {
+        frames = 0;
+        avgDrawTimeMs = null;
+        avgElapsedTimeMs = null;
+        if (elemBgStats) elemBgStats.innerHTML = "";
     }
 
     function updateAnimation(newAnimationId, newAnimationSettings = null) {
         cancelScheduledResize();
 
-        // Reset variables
-        frames = 0;
-        avgDrawTime = 0;
-        avgElapsedTime = 0;
+        if (gpuDrawTimer) gpuDrawTimer.clear();
+        resetStats();
         animationId = newAnimationId;
 
         // Create a new canvas
         let newCanvas = canvas.cloneNode(false);
+        newCanvas.style.touchAction = "";
+        newCanvas.style.cursor = "";
         canvas.parentNode.replaceChild(newCanvas, canvas);
         canvas = newCanvas;
         if(registerMouseEvents) registerMouseEvents(canvas);
@@ -232,7 +239,18 @@ if(canvas){
         // Create a new animation
         animation = new animations[animationId].class(canvas, colors, colorsAlt, bgColor);
         if(newAnimationSettings) animation.setSettings(newAnimationSettings);
-        then = getTime();
+        if (elemBgStats) {
+            const gl = animation.renderer ? animation.renderer.getContext() : animation.ctx;
+            gpuDrawTimer = createGpuDrawTimer(gl);
+            if (gl && gl.getExtension) {
+                canvas.addEventListener("webglcontextrestored", function (event) {
+                    if (event.currentTarget !== canvas) return;
+                    gpuDrawTimer = createGpuDrawTimer(gl);
+                    resetStats();
+                });
+            }
+        }
+        then = performance.now();
         trueThen = then;
         animation.resize();
         if(updateUI) updateUI();
@@ -253,7 +271,7 @@ if(canvas){
             resizeTimeout = null;
             animation.resize();
             resizePending = false;
-            then = getTime();
+            then = performance.now();
             trueThen = then;
         }, resizeEndDelayMs);
     }
@@ -323,28 +341,30 @@ if(canvas){
     }
 
     function updateStats(timeElapsedMs, drawTimeMs) {
-        if(elemBgStats) {
-            ++frames;
-            avgElapsedTimeMs = (avgElapsedTimeMs * (sampleSize - 1) + timeElapsedMs) / sampleSize;
-            avgDrawTimeMs = (avgDrawTimeMs * (sampleSize - 1) + drawTimeMs) / sampleSize;
+        ++frames;
+        avgElapsedTimeMs = avgElapsedTimeMs === null ? timeElapsedMs :
+            avgElapsedTimeMs + (timeElapsedMs - avgElapsedTimeMs) / sampleSize;
+        if (drawTimeMs !== null) {
+            avgDrawTimeMs = avgDrawTimeMs === null ? drawTimeMs :
+                avgDrawTimeMs + (drawTimeMs - avgDrawTimeMs) / sampleSize;
+        }
 
-            if(frames % fps === 0){
-                elemBgStats.innerHTML = `<i class="fa-solid fa-display"></i> canvas resolution: ${canvas.width} x ${canvas.height}</br>
-                                         <i class="fa-solid fa-crosshairs"></i><i class="fa-solid fa-hourglass-half"></i> target frames interval: ${Math.round(framesIntervalMs)} ms</br>
-                                         <i class="fa-solid fa-crosshairs"></i><i class="fa-solid fa-film"></i> target fps: ${fps}</br>
-                                         <i class="fa-solid fa-hourglass-half"></i> avg. frames interval: ${Math.round(avgElapsedTimeMs)} ms</br>
-                                         <i class="fa-solid fa-film"></i> avg. fps: ${Math.round(1000 / avgElapsedTimeMs)}</br>
-                                         <i class="fa-solid fa-stopwatch"></i> avg. draw time: ${Math.round(avgDrawTimeMs)} ms</br>
-                                         (avg. over last ${sampleSize} frames)`;
-                                        //`</br> possible fps: ${Math.round(1000 / avgDrawTime)}`;
-            }
+        if (frames % fps === 0) {
+            const drawTimeType = gpuDrawTimer ? "GPU" : "CPU";
+            const drawTime = avgDrawTimeMs === null ? "measuring…" : `${avgDrawTimeMs.toFixed(2)} ms`;
+            elemBgStats.innerHTML = `<i class="fa-solid fa-display"></i> canvas resolution: ${canvas.width} x ${canvas.height}</br>
+                                     <i class="fa-solid fa-crosshairs"></i><i class="fa-solid fa-hourglass-half"></i> target frames interval: ${Math.round(framesIntervalMs)} ms</br>
+                                     <i class="fa-solid fa-crosshairs"></i><i class="fa-solid fa-film"></i> target fps: ${fps}</br>
+                                     <i class="fa-solid fa-hourglass-half"></i> avg. frames interval: ${Math.round(avgElapsedTimeMs)} ms</br>
+                                     <i class="fa-solid fa-film"></i> avg. fps: ${Math.round(1000 / avgElapsedTimeMs)}</br>
+                                     <i class="fa-solid fa-stopwatch"></i> avg. ${drawTimeType} draw time: ${drawTime}`;
         }
     }
 
     function render() {
         if(paused) return;
 
-        const now = getTime();
+        const now = performance.now();
         let timeElapsedMs = now - then; // Get the time since the last frame in ms
         
         // Stop animation when tab is not visible to save resources
@@ -360,21 +380,26 @@ if(canvas){
             // also, adjust for the screen refresh rate
             then = now - (timeElapsedMs % framesIntervalMs);
             
-            const drawStart = getTime();
-
             // Check if resize is needed
             const resized = checkResize();
 
             // Update the current animation and redraw the frame
             if(!resized && !resizePending) {
                 animation.update(timeElapsedMs);
-                animation.draw();
-            }
 
-            // Update the stats
-            const drawTimeMs = getTime() - drawStart;
-            updateStats(now - trueThen, drawTimeMs);
-            trueThen = now;
+                if (!elemBgStats) animation.draw();
+                else {
+                    let drawTimeMs;
+                    if (gpuDrawTimer) drawTimeMs = gpuDrawTimer.measure(() => animation.draw());
+                    else {
+                        const drawStart = performance.now();
+                        animation.draw();
+                        drawTimeMs = performance.now() - drawStart;
+                    }
+                    updateStats(now - trueThen, drawTimeMs);
+                }
+                trueThen = now;
+            }
         }
 
         requestAnimationFrame(render);
@@ -427,7 +452,7 @@ if(canvas){
     // ---------------------------------------------------------------------------------------------------------------------
 
     function getRelativeCursorPosition(elem, e) {
-        if(e.touches) e = e.touches[0];
+        if(e.touches) e = e.touches[0] || e.changedTouches[0];
         const rect = elem.getBoundingClientRect(),
               x = (e.clientX - rect.left) / (rect.right - rect.left) * elem.width,
               y = (e.clientY - rect.top) / (rect.bottom - rect.top) * elem.height;
@@ -458,7 +483,8 @@ if(canvas){
     function play(){
         elemBgPlayPause.innerHTML = "<i class=\"fas fa-pause\"></i> pause";
         paused = false;
-        then = getTime();
+        then = performance.now();
+        trueThen = then;
         render();
     }
 
@@ -661,7 +687,7 @@ if(canvas){
         ["mousemove", "touchmove"].forEach(function(eventName){
             addEventListener(eventName, function (e) {
                 if(elemBgSettingsControls.classList.contains('moving')){
-                    if(e.touches) e = e.touches[0];
+                    if(e.touches) e = e.touches[0] || e.changedTouches[0];
                     let leftPos = e.clientX - elemBgSettingsControls.clickAnchorX,
                         topPos = e.clientY - elemBgSettingsControls.clickAnchorY;
 
