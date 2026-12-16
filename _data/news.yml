@@ -1,4 +1,8 @@
-- date: '05.2024'
+- date: '11.2026'
+  text: >-
+    I received the <span class="reverse-second"><a class="nowrap-after-icon" href="https://www.gov.pl/web/premier/polska-nauka-ma-powody-do-dumy-nagrody-prezesa-rady-ministrow-wreczone"><i class="fa-solid fa-award" aria-hidden="true"></i> <span>Polish Prime Minister’s Award</span></a></span> for an outstanding doctoral dissertation.
+
+- date: '05.2026'
   text: >-
     Two papers I co-authored, titled "On objective mismatch in molecular retrieval from tandem mass spectrometry" and "Online Maximization of Non-Decomposable Test and Population Utilities" were accepted to 
     <span class="reverse-second nowrap"><i class="fa-solid fa-star"></i> NeurIPS 2026</span>. 

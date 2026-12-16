@@ -1,10 +1,21 @@
-- title: "Small molecule retrieval from tandem mass spectrometry: what are we optimizing for?"
-  url: https://arxiv.org/abs/2602.16507
-  id: molecule-retrieval
+- title: "Online Maximization of Non-Decomposable Test and Population Utilities"
+  url: https://openreview.net/forum?id=IT4rHivVsd
+  id: neurips-2026-solo
+  authors: Wojciech Kotłowski, Marek Wydmuch, Krzysztof Dembczyński
+  year: 2026
+  links:
+    - url: https://openreview.net/pdf?id=IT4rHivVsd
+      type: paper-pdf
+    - url: https://www.cs.put.poznan.pl/mwydmuch/pdf/mwydmuch_ref.bib
+      type: bibtex
+
+- title: "On objective mismatch in molecular retrieval from tandem mass spectrometry"
+  url: https://openreview.net/forum?id=Z655zMeBt6
+  id: neurips-2026-molecule-retrieval
   authors: Gaetan De Waele, Marek Wydmuch, Krzysztof Dembczyński, Wojciech Kotłowski, Willem Waegeman
   year: 2026
   links:
-    - url: https://arxiv.org/pdf/2602.16507
+    - url: https://openreview.net/pdf?id=Z655zMeBt6
       type: paper-pdf
     - url: https://www.cs.put.poznan.pl/mwydmuch/pdf/mwydmuch_ref.bib
       type: bibtex

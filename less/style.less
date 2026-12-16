@@ -135,9 +135,14 @@ img {
   max-height: 151px;
 }
 
-.nowrap{
-  //display: inline-block;
+.nowrap,
+.nowrap-after-icon {
   white-space: nowrap;
+}
+
+// Keep the space after the icon unbroken, but let the label wrap within its <a> or <span>.
+.nowrap-after-icon > :is(i, svg) + * {
+  white-space: normal;
 }
 
 // Generate reverse spans for all colors
@@ -156,7 +161,6 @@ each(@color-names, {
     color: @background;
     padding: 0.05rem 0.25rem;
     margin: 0 0.05rem;
-    //white-space: nowrap;
     background-image: linear-gradient(135deg, @@value, lighten(@@value, 5%));
 
     a, a:link, a:visited, a:hover, a:active {
